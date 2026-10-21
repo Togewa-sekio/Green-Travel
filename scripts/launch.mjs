@@ -1,0 +1,102 @@
+import { existsSync, statSync } from 'node:fs';
+import { resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createServer } from 'node:net';
+import { spawn, execFile } from 'node:child_process';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const noOpen = process.argv.includes('--no-open');
+
+async function isOurServer(port) {
+  try {
+    const res = await fetch(`http://127.0.0.1:${port}/api/health`, {
+      signal: AbortSignal.timeout(800),
+    });
+    return res.ok && (await res.json()).application === 'green-travel';
+  } catch {
+    return false;
+  }
+}
+async function available(port) {
+  return new Promise((resolve) => {
+    const probe = createServer();
+    probe.once('error', () => resolve(false));
+    probe.listen(port, '127.0.0.1', () => probe.close(() => resolve(true)));
+  });
+}
+function openBrowser(url) {
+  if (noOpen) return;
+  const onError = (error) => {
+    if (error) console.error(`Open this address in your browser: ${url}`);
+  };
+  if (process.platform === 'win32')
+    execFile('rundll32.exe', ['url.dll,FileProtocolHandler', url], { windowsHide: true }, onError);
+  else if (process.platform === 'darwin') execFile('open', [url], onError);
+  else execFile('xdg-open', [url], onError);
+}
+function run(file, args) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(file, args, { cwd: root, stdio: 'inherit', windowsHide: true });
+    child.on('error', reject);
+    child.on('exit', (code) =>
+      code === 0 ? resolve() : reject(new Error(`Build failed (${code})`)),
+    );
+  });
+}
+let port;
+for (let candidate = 4173; candidate <= 4183; candidate++) {
+  if (await isOurServer(candidate)) {
+    const url = `http://127.0.0.1:${candidate}`;
+    console.log(`Green Travel is already running: ${url}`);
+    openBrowser(url);
+    process.exit(0);
+  }
+  if (port === undefined && (await available(candidate))) port = candidate;
+}
+if (port === undefined)
+  throw new Error('Ports 4173-4183 are occupied. Close an unused local service and try again.');
+const buildFile = resolve(root, 'dist/index.html');
+const sourceFiles = ['src/main.jsx', 'src/style.css', 'index.html', 'vite.config.js'];
+if (
+  !existsSync(buildFile) ||
+  sourceFiles.some((file) => statSync(resolve(root, file)).mtimeMs > statSync(buildFile).mtimeMs)
+) {
+  console.log('Building Green Travel...');
+  await run(process.execPath, [resolve(root, 'node_modules/vite/bin/vite.js'), 'build']);
+}
+const server = spawn(process.execPath, [resolve(root, 'server/index.js'), '--production'], {
+  cwd: root,
+  env: { ...process.env, PORT: String(port) },
+  stdio: 'inherit',
+  windowsHide: true,
+});
+server.on('error', (error) => {
+  console.error(error.message);
+  process.exitCode = 1;
+});
+const onExit = new Promise((resolve) =>
+  server.once('exit', (code) => {
+    process.exitCode = process.exitCode || code || 0;
+    resolve();
+  }),
+);
+let ready = false;
+for (let i = 0; i < 100; i++) {
+  if (server.exitCode !== null) break;
+  if (await isOurServer(port)) {
+    ready = true;
+    break;
+  }
+  await new Promise((resolve) => setTimeout(resolve, 100));
+}
+if (ready) {
+  console.log('Keep this window open. Press Ctrl+C to stop.');
+  openBrowser(`http://127.0.0.1:${port}`);
+} else {
+  console.error('Server did not start. Check the message above.');
+  server.kill();
+  process.exitCode = 1;
+}
+process.on('SIGINT', () => server.kill('SIGINT'));
+process.on('SIGTERM', () => server.kill('SIGTERM'));
+await onExit;
