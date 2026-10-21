@@ -796,40 +796,85 @@ main {
   margin-top: 9px;
   line-height: 1.6;
 }
-.week-calendar {
+.month-calendar {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 5px;
-  margin: 22px 0 17px;
+  gap: 5px 4px;
+  margin: 4px 0 12px;
 }
-.week-calendar > div {
+.calendar-weekday {
+  text-align: center;
+  padding: 4px 0;
+  color: #87917d;
+  font-size: 10px;
+}
+.calendar-month {
   display: flex;
-  flex-direction: column;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
-  font-size: 9px;
-  color: #a1aa95;
+  margin: 16px 0 7px;
 }
-.week-calendar b {
+.calendar-month h3 {
+  font-size: 12px;
+}
+.calendar-day,
+.calendar-blank {
+  height: 27px;
+  min-width: 0;
+}
+.calendar-day {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 10px;
   font-weight: 400;
-  width: 25px;
-  height: 28px;
   background: #e9eede;
   border-radius: 4px;
-  color: #a8b19d;
+  color: #79876d;
 }
-.week-calendar .hit b {
+.calendar-day.hit {
   background: #d8e7cb;
-  color: #658658;
+  color: #476a3a;
 }
-.week-calendar .today b {
+.calendar-day.today {
   background: #fdfefd;
-  border: 1px solid #91aa7a;
-  color: #708c5b;
+  box-shadow: inset 0 0 0 1px #91aa7a;
+  color: #476a3a;
+}
+.calendar-day.today.hit {
+  background: #d8e7cb;
+}
+.calendar-day.future {
+  color: #adb5a2;
+  background: #eff2e7;
+}
+.calendar-day svg {
+  position: absolute;
+  right: 1px;
+  bottom: 1px;
+}
+.calendar-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #8b977c;
+  font-size: 10px;
+  min-height: 20px;
+  margin-bottom: 12px;
+}
+.calendar-summary .text-button {
+  font-size: 10px;
+}
+.dashboard-middle > .section-panel {
+  display: flex;
+  flex-direction: column;
+}
+.dashboard-middle .chart {
+  flex: 1;
+  min-height: 188px;
 }
 .checkin-foot {
   font-size: 8px;
@@ -2037,7 +2082,7 @@ dialog::backdrop {
     grid-template-columns: minmax(0, 1fr);
   }
   .checkin-panel {
-    display: none;
+    display: flex;
   }
   .page-heading {
     align-items: flex-start;

@@ -1,5 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { sha256 } from '@noble/hashes/sha2.js';
+import { bytesToHex } from '@noble/hashes/utils.js';
+import { monthDays, shiftMonth } from './calendar.js';
 import {
   AreaChart,
   Area,
@@ -22,6 +25,7 @@ import {
   Plus,
   ArrowUpRight,
   ChevronRight,
+  ChevronLeft,
   Download,
   Search,
   Check,
@@ -91,16 +95,11 @@ async function api(url, body) {
     options.method = 'POST';
     options.headers['Content-Type'] = 'application/json';
     options.body = JSON.stringify(body);
-    const fingerprint = Array.from(
-      new Uint8Array(
-        await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${url}:${options.body}`)),
-      ),
-      (b) => b.toString(16).padStart(2, '0'),
-    ).join('');
+    const fingerprint = bytesToHex(sha256(new TextEncoder().encode(`${url}:${options.body}`)));
     storageKey = `request:${fingerprint}`;
     let key = sessionStorage.getItem(storageKey);
     if (!key) {
-      key = crypto.randomUUID();
+      key = bytesToHex(crypto.getRandomValues(new Uint8Array(24)));
       sessionStorage.setItem(storageKey, key);
     }
     options.headers['Idempotency-Key'] = key;
@@ -109,7 +108,7 @@ async function api(url, body) {
   try {
     res = await fetch(url, options);
   } catch {
-    throw new Error('无法连接本机服务器，请确认服务已启动后重试');
+    throw new Error('无法连接服务器，请检查网络和服务是否已启动后重试');
   }
   const data = await res.json();
   if (storageKey && res.status < 500) sessionStorage.removeItem(storageKey);
@@ -175,9 +174,9 @@ function Modal({ title, onClose, children }) {
     </dialog>
   );
 }
-function Busy({ children, busy, ...props }) {
+function Busy({ children, busy = false, disabled = false, ...props }) {
   return (
-    <button disabled={busy} {...props}>
+    <button disabled={busy || disabled} aria-busy={busy} {...props}>
       {busy ? <LoaderCircle size={17} className="spin" /> : null}
       {children}
     </button>
@@ -861,43 +860,13 @@ function Dashboard({ state, busy, mutate, setModal, go }) {
             </ResponsiveContainer>
           </div>
         </section>
-        <section className="checkin-panel">
-          <div className="checkin-head">
-            <span className="stat-icon amber">
-              <CalendarDays size={21} />
-            </span>
-            <span className="tiny-badge">每日小确幸</span>
-          </div>
-          <h2>{checked ? '今日已签到' : '今天，来打个卡吧'}</h2>
-          <p>{checked ? '一点点坚持，也是一种力量。' : '签到领 2 积分，给坚持一点奖励。'}</p>
-          <div className="week-calendar">
-            {Array.from({ length: 7 }, (_, i) => {
-              const date = addDay(today, i - 6);
-              const hit = checkins.includes(date);
-              return (
-                <div key={date} className={`${hit ? 'hit' : ''} ${i === 6 ? 'today' : ''}`}>
-                  <span>
-                    {
-                      ['日', '一', '二', '三', '四', '五', '六'][
-                        new Date(`${date}T00:00Z`).getUTCDay()
-                      ]
-                    }
-                  </span>
-                  <b>{hit ? <Check size={14} /> : date.slice(-2)}</b>
-                </div>
-              );
-            })}
-          </div>
-          <Busy
-            busy={busy || checked}
-            className="btn primary full"
-            onClick={() => mutate('/api/checkin', {}, '签到成功，获得 2 积分')}
-          >
-            {checked ? <CheckCircle2 size={17} /> : <Plus size={17} />}{' '}
-            {checked ? '已领取今日积分' : '签到领积分'}
-          </Busy>
-          <span className="checkin-foot">签到与出行全勤分别计算</span>
-        </section>
+        <CheckinCalendar
+          today={today}
+          checkins={checkins}
+          checked={checked}
+          busy={busy}
+          mutate={mutate}
+        />
       </div>
       <section className="section-panel recent-panel">
         <div className="section-title">
@@ -929,6 +898,82 @@ function Dashboard({ state, busy, mutate, setModal, go }) {
         <span>{Math.min(10, trips.length)} / 10</span>
       </div>
     </>
+  );
+}
+function CheckinCalendar({ today, checkins, checked, busy, mutate }) {
+  const currentMonth = today.slice(0, 7);
+  const [month, setMonth] = useState(currentMonth);
+  useEffect(() => setMonth(currentMonth), [currentMonth]);
+  const count = checkins.filter((date) => date.startsWith(month)).length;
+  return (
+    <section className="checkin-panel" aria-label="月度签到">
+      <div className="checkin-head">
+        <span className="stat-icon amber">
+          <CalendarDays size={21} />
+        </span>
+        <span className="tiny-badge">每日小确幸</span>
+      </div>
+      <h2>{checked ? '今日已签到' : '今天，来打个卡吧'}</h2>
+      <p>{checked ? '一点点坚持，也是一种力量。' : '签到领 2 积分，给坚持一点奖励。'}</p>
+      <div className="calendar-month">
+        <IconButton title="上个月" onClick={() => setMonth(shiftMonth(month, -1))}>
+          <ChevronLeft size={16} />
+        </IconButton>
+        <h3 aria-live="polite">
+          {month.slice(0, 4)} 年 {Number(month.slice(5))} 月
+        </h3>
+        <IconButton
+          title="下个月"
+          disabled={month >= currentMonth}
+          onClick={() => setMonth(shiftMonth(month, 1))}
+        >
+          <ChevronRight size={16} />
+        </IconButton>
+      </div>
+      <div className="month-calendar" aria-label={`${month} 签到日历`}>
+        {['一', '二', '三', '四', '五', '六', '日'].map((d) => (
+          <span key={d} className="calendar-weekday">
+            {d}
+          </span>
+        ))}
+        {monthDays(month).map((date, i) =>
+          date ? (
+            <span
+              key={date}
+              className={`calendar-day ${checkins.includes(date) ? 'hit' : ''} ${date === today ? 'today' : ''} ${date > today ? 'future' : ''}`}
+              aria-label={`${date}${checkins.includes(date) ? ' 已签到' : date > today ? ' 未到日期' : ' 未签到'}`}
+              aria-current={date === today ? 'date' : undefined}
+              title={`${date}${checkins.includes(date) ? ' 已签到' : ' 未签到'}`}
+            >
+              {Number(date.slice(-2))}
+              {checkins.includes(date) && <Check size={9} aria-hidden="true" />}
+            </span>
+          ) : (
+            <span key={`empty-${i}`} className="calendar-blank" aria-hidden="true" />
+          ),
+        )}
+      </div>
+      <div className="calendar-summary">
+        <span>
+          本月已签到 <strong>{count}</strong> 天
+        </span>
+        {month !== currentMonth && (
+          <button className="text-button" onClick={() => setMonth(currentMonth)}>
+            回到本月
+          </button>
+        )}
+      </div>
+      <Busy
+        busy={busy}
+        disabled={checked}
+        className="btn primary full"
+        onClick={() => mutate('/api/checkin', {}, '签到成功，获得 2 积分')}
+      >
+        {!busy && (checked ? <CheckCircle2 size={17} /> : <Plus size={17} />)}
+        {checked ? '已领取今日积分' : '签到领积分'}
+      </Busy>
+      <span className="checkin-foot">仅当天可签到 · 签到与出行全勤分别计算</span>
+    </section>
   );
 }
 function Trips({ state, setModal }) {
@@ -1476,7 +1521,7 @@ function RedeemModal({ state, product: p, busy, mutate, onClose }) {
           <button type="button" className="btn" onClick={onClose}>
             再想想
           </button>
-          <Busy busy={busy || max < 1 || cost > state.user.points} className="btn primary">
+          <Busy busy={busy} disabled={max < 1 || cost > state.user.points} className="btn primary">
             确认兑换
           </Busy>
         </div>
@@ -1517,7 +1562,7 @@ function Community({ state, busy, mutate, setModal }) {
               </div>
               <div className="compose-bottom">
                 <span>{content.length} / 500</span>
-                <Busy busy={busy || !content.trim()} className="btn primary small">
+                <Busy busy={busy} disabled={!content.trim()} className="btn primary small">
                   <Plus size={16} />
                   发布动态
                 </Busy>
@@ -1669,7 +1714,8 @@ function WalletPage({ state, busy, mutate }) {
               </small>
             </div>
             <Busy
-              busy={busy || !p.eligible || p.claimed}
+              busy={busy}
+              disabled={!p.eligible || p.claimed}
               className="btn small"
               onClick={() => mutate('/api/rewards', { kind: p.kind }, '全勤奖励已到账')}
             >

@@ -42,13 +42,13 @@ const productSchema = z.object({
   active: z.boolean(),
 });
 
-export function createApp(db) {
+export function createApp(db, { networkMode = 'local' } = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.get('/api/health', (_req, res) =>
     res
       .set('Cache-Control', 'no-store')
-      .json({ application: 'green-travel', status: 'ready', version: '1.0.0' }),
+      .json({ application: 'green-travel', status: 'ready', version: '1.0.0', networkMode }),
   );
   app.use(express.json({ limit: '32kb' }));
   app.use('/api', (req, res, next) => {

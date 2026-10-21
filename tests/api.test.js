@@ -392,10 +392,15 @@ test('leaderboard excludes last week from weekly results and groups by calendar 
   assert.equal(all.mine.grams, 900);
 });
 test('health endpoint is available without a login', async (t) => {
-  const { app } = await fixture(t);
+  const { app, db } = await fixture(t);
   const res = await request(app).get('/api/health').expect(200);
   assert.equal(res.body.application, 'green-travel');
   assert.equal(res.body.status, 'ready');
+  assert.equal(res.body.networkMode, 'local');
+  const lan = await request(createApp(db, { networkMode: 'lan' }))
+    .get('/api/health')
+    .expect(200);
+  assert.equal(lan.body.networkMode, 'lan');
 });
 test('weekly and monthly attendance can each be claimed once', async (t) => {
   const { user, db } = await fixture(t);

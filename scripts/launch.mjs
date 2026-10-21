@@ -6,22 +6,26 @@ import { spawn, execFile } from 'node:child_process';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const noOpen = process.argv.includes('--no-open');
+const lan = process.argv.includes('--lan');
+const host = lan ? '0.0.0.0' : '127.0.0.1';
 
 async function isOurServer(port) {
   try {
     const res = await fetch(`http://127.0.0.1:${port}/api/health`, {
       signal: AbortSignal.timeout(800),
     });
-    return res.ok && (await res.json()).application === 'green-travel';
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data.application === 'green-travel' ? data : null;
   } catch {
-    return false;
+    return null;
   }
 }
 async function available(port) {
   return new Promise((resolve) => {
     const probe = createServer();
     probe.once('error', () => resolve(false));
-    probe.listen(port, '127.0.0.1', () => probe.close(() => resolve(true)));
+    probe.listen(port, host, () => probe.close(() => resolve(true)));
   });
 }
 function openBrowser(url) {
@@ -45,7 +49,14 @@ function run(file, args) {
 }
 let port;
 for (let candidate = 4173; candidate <= 4183; candidate++) {
-  if (await isOurServer(candidate)) {
+  const running = await isOurServer(candidate);
+  if (running) {
+    if ((running.networkMode || 'local') !== (lan ? 'lan' : 'local')) {
+      console.error(
+        'Green Travel is running in a different network mode. Run stop.cmd first, then choose start.cmd (local) or start-lan.cmd (trusted LAN).',
+      );
+      process.exit(1);
+    }
     const url = `http://127.0.0.1:${candidate}`;
     console.log(`Green Travel is already running: ${url}`);
     openBrowser(url);
@@ -56,7 +67,14 @@ for (let candidate = 4173; candidate <= 4183; candidate++) {
 if (port === undefined)
   throw new Error('Ports 4173-4183 are occupied. Close an unused local service and try again.');
 const buildFile = resolve(root, 'dist/index.html');
-const sourceFiles = ['src/main.jsx', 'src/style.css', 'index.html', 'vite.config.js'];
+const sourceFiles = [
+  'src/main.jsx',
+  'src/calendar.js',
+  'src/style.css',
+  'index.html',
+  'vite.config.js',
+  'package-lock.json',
+];
 if (
   !existsSync(buildFile) ||
   sourceFiles.some((file) => statSync(resolve(root, file)).mtimeMs > statSync(buildFile).mtimeMs)
@@ -66,7 +84,7 @@ if (
 }
 const server = spawn(process.execPath, [resolve(root, 'server/index.js'), '--production'], {
   cwd: root,
-  env: { ...process.env, PORT: String(port) },
+  env: { ...process.env, PORT: String(port), HOST: host },
   stdio: 'inherit',
   windowsHide: true,
 });

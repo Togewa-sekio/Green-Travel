@@ -17,6 +17,7 @@
     "format:check": "prettier --check src server scripts tests vite.config.js package.json index.html README.md docs public/images/SOURCES.md"
   },
   "dependencies": {
+    "@noble/hashes": "^2.4.0",
     "express": "^5.1.0",
     "express-rate-limit": "^8.1.0",
     "lucide-react": "^0.468.0",

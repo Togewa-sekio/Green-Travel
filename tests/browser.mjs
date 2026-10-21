@@ -18,7 +18,13 @@ const port = await new Promise((resolve) => {
 });
 const server = spawn(process.execPath, ['server/index.js', '--production'], {
   cwd: root,
-  env: { ...process.env, PORT: String(port), DATA_FILE: join(dir, 'ui.sqlite'), SEED_DEMO: 'true' },
+  env: {
+    ...process.env,
+    HOST: '127.0.0.1',
+    PORT: String(port),
+    DATA_FILE: join(dir, 'ui.sqlite'),
+    SEED_DEMO: 'true',
+  },
   stdio: ['ignore', 'pipe', 'pipe'],
 });
 let output = '';
@@ -45,6 +51,7 @@ try {
   browser = await chromium.launch({
     channel: process.env.PLAYWRIGHT_CHANNEL || 'chrome',
     headless: true,
+    args: ['--host-resolver-rules=MAP green-travel.test 127.0.0.1', '--no-proxy-server'],
   });
   const context = await browser.newContext({
     viewport: { width: 1440, height: 1100 },
@@ -81,13 +88,58 @@ try {
     await expect(page.getByRole('dialog').getByRole('alert')).toContainText('请勿重复');
     await page.getByRole('button', { name: '关闭', exact: true }).click();
   });
-  await record('check-in is disabled after claim and survives reload', async () => {
-    await page.getByRole('button', { name: '我的概览', exact: true }).click();
-    await page.getByRole('button', { name: '签到领积分', exact: true }).click();
-    await expect(page.getByRole('button', { name: '已领取今日积分' })).toBeDisabled();
-    await page.reload();
-    await expect(page.getByRole('button', { name: '已领取今日积分' })).toBeDisabled();
-  });
+  await record(
+    'monthly check-in loads only during request and preserves all month days',
+    async () => {
+      await page.getByRole('button', { name: '我的概览', exact: true }).click();
+      const data = await (await context.request.get(`${base}/api/state`)).json();
+      const today = data.today;
+      const month = today.slice(0, 7);
+      const expectedDays = new Date(
+        Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 0),
+      ).getUTCDate();
+      await expect(page.locator('.calendar-day')).toHaveCount(expectedDays);
+      await expect(page.getByRole('button', { name: '下个月', exact: true })).toBeDisabled();
+      await expect(
+        page.getByRole('button', { name: '签到领积分', exact: true }).locator('.spin'),
+      ).toHaveCount(0);
+      let release;
+      const held = new Promise((resolve) => {
+        release = resolve;
+      });
+      await page.route(
+        '**/api/checkin',
+        async (route) => {
+          await held;
+          await route.continue();
+        },
+        { times: 1 },
+      );
+      await page.getByRole('button', { name: '签到领积分', exact: true }).click();
+      await expect(page.locator('.checkin-panel button[aria-busy="true"] .spin')).toBeVisible();
+      release();
+      await expect(page.getByRole('button', { name: '已领取今日积分' })).toBeDisabled();
+      await expect(
+        page.getByRole('button', { name: '已领取今日积分' }).locator('.spin'),
+      ).toHaveCount(0);
+      await expect(page.locator('.calendar-day.today.hit')).toHaveCount(1);
+      await expect(page.locator('.calendar-day.today.hit')).toContainText(
+        String(Number(today.slice(-2))),
+      );
+      await expect(page.locator('.calendar-summary')).toContainText('1');
+      await page.getByRole('button', { name: '上个月', exact: true }).click();
+      await expect(page.getByRole('button', { name: '下个月', exact: true })).toBeEnabled();
+      await page.getByRole('button', { name: '回到本月', exact: true }).click();
+      await expect(page.locator('.month-calendar')).toHaveAttribute(
+        'aria-label',
+        `${month} 签到日历`,
+      );
+      await page.reload();
+      await expect(page.getByRole('button', { name: '已领取今日积分' })).toBeDisabled();
+      await expect(page.locator('.checkin-panel .spin')).toHaveCount(0);
+      await page.screenshot({ path: join(artifacts, '06-monthly-checkin.png'), fullPage: true });
+    },
+  );
   await record('leaderboard range tabs', async () => {
     await page.getByRole('button', { name: '减排排行榜', exact: true }).click();
     await expect(page.locator('.rank-table tbody tr')).toHaveCount(5);
@@ -296,6 +348,38 @@ try {
     await page.goto(`${base}/#dashboard`);
     await expect(page.locator('.recharts-area-curve')).toBeVisible();
   });
+  await record(
+    'HTTP LAN-like origins support login, check-in and travel without secure-context crypto',
+    async () => {
+      const networkContext = await browser.newContext({ viewport: { width: 1280, height: 1000 } });
+      try {
+        const networkPage = await networkContext.newPage();
+        networkPage.on('pageerror', (e) => errors.push(e.message));
+        await networkPage.goto(`http://green-travel.test:${port}`);
+        expect(await networkPage.evaluate(() => window.isSecureContext)).toBe(false);
+        expect(await networkPage.evaluate(() => typeof crypto.subtle)).toBe('undefined');
+        await networkPage.getByRole('button', { name: '进入演示账户' }).click();
+        await expect(networkPage.getByRole('heading', { name: /今天也要绿意满满/ })).toBeVisible();
+        await expect(
+          networkPage.getByRole('button', { name: '已领取今日积分' }).locator('.spin'),
+        ).toHaveCount(0);
+        await networkPage.getByRole('button', { name: '记录出行', exact: true }).click();
+        await networkPage.getByRole('dialog').getByRole('spinbutton').fill('6.78');
+        await networkPage.getByRole('button', { name: '确认提交' }).click();
+        await expect(networkPage.getByRole('dialog')).toHaveCount(0);
+        await expect(networkPage.getByRole('status')).toContainText('111 积分');
+        await networkPage.getByRole('button', { name: '退出登录' }).click();
+        await networkPage.getByLabel('账号', { exact: true }).fill('new_browser_user');
+        await networkPage.getByLabel('密码', { exact: true }).fill('Browser2026!');
+        await networkPage.getByRole('button', { name: '登录', exact: true }).click();
+        await networkPage.getByRole('button', { name: '签到领积分', exact: true }).click();
+        await expect(networkPage.getByRole('button', { name: '已领取今日积分' })).toBeDisabled();
+        await expect(networkPage.locator('.checkin-panel .spin')).toHaveCount(0);
+      } finally {
+        await networkContext.close();
+      }
+    },
+  );
   expect(errors).toEqual([]);
   console.log(`Browser tests passed: ${passed.length}; page errors: ${errors.length}`);
   writeFileSync(
