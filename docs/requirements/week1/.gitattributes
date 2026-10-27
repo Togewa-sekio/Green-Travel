@@ -1,0 +1,3 @@
+# Keep exact artifact bytes so MANIFEST hashes survive a Git checkout.
+# Disabling line-ending conversion does not disable text diffs.
+* -text

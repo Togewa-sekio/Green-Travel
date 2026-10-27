@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1200" viewBox="0 0 1800 1200">
+<defs><marker id="open-arrow" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="14" markerHeight="14" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L13 7 L1 13" fill="none" stroke="#18222B" stroke-width="2.4"/></marker></defs>
+<style>text{font-family:'Microsoft YaHei','SimSun',sans-serif;fill:#18222B;text-anchor:middle;letter-spacing:0}.actor{font-size:32px}.uc{font-size:32px}.relation{font-family:Arial,sans-serif;font-size:26px}.note{font-size:23px;fill:#4B5660}</style>
+<rect width="1800" height="1200" fill="white"/>
+<rect x="350" y="110" width="1050" height="950" fill="white" stroke="#18222B" stroke-width="2.5"/>
+<text x="875" y="158" font-size="31" font-weight="bold">绿色出行积分系统　账户管理</text>
+<g stroke="#18222B" stroke-width="2.3" fill="none"><path d="M150 260 L510 220"/><path d="M150 260 L510 480"/><path d="M150 700 L510 480"/><path d="M150 700 L510 700"/><path d="M150 700 L510 920"/><path d="M150 700 L980 920"/><path d="M1600 700 L790 480"/><path d="M1600 700 L790 700"/><path d="M1600 700 L1260 920"/></g>
+<ellipse cx="650" cy="220" rx="140" ry="50" fill="white" stroke="#18222B" stroke-width="2.5"/><text class="uc" x="650" y="231">注册</text><ellipse cx="650" cy="480" rx="140" ry="50" fill="white" stroke="#18222B" stroke-width="2.5"/><text class="uc" x="650" y="491">登录</text><ellipse cx="650" cy="700" rx="140" ry="50" fill="white" stroke="#18222B" stroke-width="2.5"/><text class="uc" x="650" y="711">退出登录</text><ellipse cx="650" cy="920" rx="140" ry="50" fill="white" stroke="#18222B" stroke-width="2.5"/><text class="uc" x="650" y="931">修改昵称</text><ellipse cx="1120" cy="920" rx="140" ry="50" fill="white" stroke="#18222B" stroke-width="2.5"/><text class="uc" x="1120" y="931">修改密码</text><ellipse cx="1120" cy="480" rx="140" ry="50" fill="white" stroke="#18222B" stroke-width="2.5"/><text class="uc" x="1120" y="491">核验密码</text>
+<path d="M790 480 H980" fill="none" stroke="#18222B" stroke-width="2.3" stroke-dasharray="10 7" marker-end="url(#open-arrow)"/>
+<text class="relation" x="885" y="456">«include»</text>
+<path d="M1120 870 V711 M1120 689 V580" fill="none" stroke="#18222B" stroke-width="2.3" stroke-dasharray="10 7"/>
+<path d="M1120 711 C1101 711 1101 689 1120 689" fill="none" stroke="#18222B" stroke-width="2.3" stroke-dasharray="10 7"/>
+<path d="M1120 580 C1101 580 1101 558 1120 558" fill="none" stroke="#18222B" stroke-width="2.3" stroke-dasharray="10 7"/>
+<path d="M1120 558 V530" fill="none" stroke="#18222B" stroke-width="2.3" stroke-dasharray="10 7" marker-end="url(#open-arrow)"/>
+<text class="relation" x="1220" y="774">«include»</text>
+<g stroke="#18222B" stroke-width="3" fill="none"><circle cx="150" cy="184" r="23"/><path d="M150 207 V280 M108 240 H192 M150 280 L113 332 M150 280 L187 332"/></g><text x="150" y="377" class="actor">游客</text><g stroke="#18222B" stroke-width="3" fill="none"><circle cx="150" cy="624" r="23"/><path d="M150 647 V720 M108 680 H192 M150 720 L113 772 M150 720 L187 772"/></g><text x="150" y="817" class="actor">普通用户</text><g stroke="#18222B" stroke-width="3" fill="none"><circle cx="1600" cy="624" r="23"/><path d="M1600 647 V720 M1558 680 H1642 M1600 720 L1563 772 M1600 720 L1637 772"/></g><text x="1600" y="817" class="actor">管理员</text>
+<text class="note" x="900" y="1138">普通关联使用无箭头实线；包含关系由主用例指向“核验密码”。</text>
+<text class="note" x="900" y="1174">退出、修改昵称及修改密码要求已登录；管理员账户不通过公开注册获取。</text>
+</svg>

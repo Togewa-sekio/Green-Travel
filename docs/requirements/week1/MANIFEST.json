@@ -1,0 +1,202 @@
+[
+  {
+    "path": ".gitattributes",
+    "bytes": 143,
+    "sha256": "f079957897e448e131d4ae643526e4bbe50af103ee6ae5374257dc843b8a1b83"
+  },
+  {
+    "path": "catalog.json",
+    "bytes": 14810,
+    "sha256": "ed0d1c8612b2559418b064b8cb16a949d22b5f18caeb2ef46a0bba9430daf72f"
+  },
+  {
+    "path": "editable/兑换商品活动图_修订版.drawio",
+    "bytes": 33555,
+    "sha256": "68e361173e6463caecf1b270036f4c9f599bd821ce8d8cd7844ef73021006af3"
+  },
+  {
+    "path": "editable/兑换商品活动图_修订版.svg",
+    "bytes": 15241,
+    "sha256": "350c39fb387a47287f00d53866038122ad74d780b258084383c95a6f79fa48df"
+  },
+  {
+    "path": "editable/出行与积分用例图.drawio",
+    "bytes": 8377,
+    "sha256": "5e7caf46cba70360c1104af49b260a3de6f55ba9a1545a85212f683cfcb6d1e3"
+  },
+  {
+    "path": "editable/出行与积分用例图.svg",
+    "bytes": 3594,
+    "sha256": "928111b7acf28db43f73e774cb64c5e600c34b8be461f0be42e33ab2adb58f06"
+  },
+  {
+    "path": "editable/成长与挑战用例图.drawio",
+    "bytes": 8631,
+    "sha256": "6f1acf4f4979a2ae3769c788f19b0f3f644ee349afffd576cf898e8e4c7180f2"
+  },
+  {
+    "path": "editable/成长与挑战用例图.svg",
+    "bytes": 4011,
+    "sha256": "75d93b90cfd278227d45c7ce099f6dc84c284ceed2862ecc85a2f44da456d4f6"
+  },
+  {
+    "path": "editable/提交出行记录活动图_修订版.drawio",
+    "bytes": 20690,
+    "sha256": "b9f2f4cca515bd28802bdbd20c1a2701f9b1faa69aa040f66901685db1a8a457"
+  },
+  {
+    "path": "editable/提交出行记录活动图_修订版.svg",
+    "bytes": 9798,
+    "sha256": "f368d13036a8881aa9c107ada97b2e7efcca3fabd23dade9b490ad9970e79376"
+  },
+  {
+    "path": "editable/社区互动用例图.drawio",
+    "bytes": 7806,
+    "sha256": "76e3c1b967a89d08a8cc1deb2ed5bfbbaecba45e66465c79fa8967bb41c617fe"
+  },
+  {
+    "path": "editable/社区互动用例图.svg",
+    "bytes": 3631,
+    "sha256": "e8414f746734a4e94fb16e7faa7471f9bfd9ce6178d846b1eb6a316c6d588bac"
+  },
+  {
+    "path": "editable/积分商城用例图.drawio",
+    "bytes": 11712,
+    "sha256": "93d838576029a9702ecb9c2c943497e0b423e87864da9e96c8c1613646b55c82"
+  },
+  {
+    "path": "editable/积分商城用例图.svg",
+    "bytes": 4954,
+    "sha256": "566c1ae583d401947eed6a3270c6a06e053aa63a5f479c2d60af42840ec9587f"
+  },
+  {
+    "path": "editable/统计与目标用例图.drawio",
+    "bytes": 8456,
+    "sha256": "d3261327dee9530a43f0b901991ba714f255403b381d72d810726c0aac554cce"
+  },
+  {
+    "path": "editable/统计与目标用例图.svg",
+    "bytes": 4325,
+    "sha256": "1e4793c411631182dad427a1b24bdc2e0edb218bf2ed1769436f07bd5bf602f1"
+  },
+  {
+    "path": "editable/绿色出行积分系统_域模型_可编辑初稿.drawio",
+    "bytes": 50026,
+    "sha256": "8b9faed4f4e07119334fc637de3d80cafe5fe3f5837f2d224ad83069a6a65aaf"
+  },
+  {
+    "path": "editable/绿色出行积分系统_核心业务域模型_初稿.svg",
+    "bytes": 15070,
+    "sha256": "e4b77d1158a63bb8196f8cbeedf12b1f75eb2333e63a11dbd9c428764b7c3a06"
+  },
+  {
+    "path": "editable/绿色出行积分系统_目标与成长扩展域模型_初稿.svg",
+    "bytes": 11287,
+    "sha256": "0a82d1484323df792051e3818506e6e2ec4ee84e48fbfaff66254af0c0705c9d"
+  },
+  {
+    "path": "editable/账户管理用例图.drawio",
+    "bytes": 6330,
+    "sha256": "b5954616666d9bafb0a907637dce6af32030a3d6027d203d0f256c6ac144b21f"
+  },
+  {
+    "path": "editable/账户管理用例图.svg",
+    "bytes": 3686,
+    "sha256": "a87a95d4250f67f3efd22ad485c439a0fcaa8f89e752c07e6d603304e3ee0204"
+  },
+  {
+    "path": "figures/兑换商品活动图_修订版.png",
+    "bytes": 725407,
+    "sha256": "466512131819d01760b55eb58533590103b00bc5324ac74636044132ab6b2804"
+  },
+  {
+    "path": "figures/出行与积分用例图.png",
+    "bytes": 385580,
+    "sha256": "419a9e8b92a17c651ec33020adb170aef7418141d2fec9517408b5868ca75cdc"
+  },
+  {
+    "path": "figures/成长与挑战用例图.png",
+    "bytes": 573023,
+    "sha256": "eb25bb4eb9904774e0daa0d0bea3577086afd1f9f7b2f5272c85626d5b21b76a"
+  },
+  {
+    "path": "figures/提交出行记录活动图_修订版.png",
+    "bytes": 598133,
+    "sha256": "5a17f1f8b927bd42352df20af958085a6eeefaccc3df136596a14198c85ed964"
+  },
+  {
+    "path": "figures/社区互动用例图.png",
+    "bytes": 370568,
+    "sha256": "e61ced5524a88463b4c746c0ba7d09365ff52762cfad2ed9e6087152b97826bf"
+  },
+  {
+    "path": "figures/积分商城用例图.png",
+    "bytes": 577886,
+    "sha256": "152194914dbc6a9131cddc46ba270513058d3b982b8d8b6aa2b0b6860e656a9e"
+  },
+  {
+    "path": "figures/统计与目标用例图.png",
+    "bytes": 517488,
+    "sha256": "cf7a98ce73bf81911ce2dc941d0601bb1fa11edb3012ab5ae605f46497332649"
+  },
+  {
+    "path": "figures/绿色出行积分系统_核心业务域模型_初稿.png",
+    "bytes": 772619,
+    "sha256": "bee12a3fa520adbb0942ae7d507795364c01ba41d96044d180499b6972000c54"
+  },
+  {
+    "path": "figures/绿色出行积分系统_目标与成长扩展域模型_初稿.png",
+    "bytes": 643125,
+    "sha256": "72da24732ab2a64c452c1589f64bfc548da2d067c5c966a6510bac613aac58bb"
+  },
+  {
+    "path": "figures/账户管理用例图.png",
+    "bytes": 303457,
+    "sha256": "a34ace5a4ba005a8a6d1490ab3b7c9810ce33b3623883d9a2ee77941d58c5558"
+  },
+  {
+    "path": "README.md",
+    "bytes": 1366,
+    "sha256": "9dedb2fb52214b96a3fbdd1cb91838cbaa0e84b9de17e0bb153e9c2fe71f1a45"
+  },
+  {
+    "path": "requirements.md",
+    "bytes": 34720,
+    "sha256": "b36a306f5eb9fc8fc431661b2990b254c95e1704b229b992532003f16ff5628f"
+  },
+  {
+    "path": "supporting/绿色出行积分系统_MoSCoW需求优先级_修订版.xlsx",
+    "bytes": 8631,
+    "sha256": "f745c1f5f83c86be94aa5aa1099c7b07ca52795f269c19c3647b35b73595bba6"
+  },
+  {
+    "path": "supporting/绿色出行积分系统_七个核心用例表.docx",
+    "bytes": 46037,
+    "sha256": "9b5a3067c5042cb9e38b6d6e62a68c8f7c444368dea040ca461a2c9517b49333"
+  },
+  {
+    "path": "supporting/绿色出行积分系统_候选类筛选与CRC分析.docx",
+    "bytes": 47087,
+    "sha256": "82cedf1b0b950b5971a47049cdf5ce591c95317871911bf5c10a0d38284971ed"
+  },
+  {
+    "path": "supporting/绿色出行积分系统_模拟用户场景.docx",
+    "bytes": 42903,
+    "sha256": "1d319f597a97868d0336b54707f11ace1b9db73bb7bd39fc1d60b2ab1c3fddc8"
+  },
+  {
+    "path": "supporting-text.md",
+    "bytes": 43953,
+    "sha256": "42953612fbd4a63b365efc56c79bcafcacfc51d0cde93860abfbf899eff32a12"
+  },
+  {
+    "path": "VALIDATION.md",
+    "bytes": 1086,
+    "sha256": "ec049a276a10e6c632f2f70a722e7a28ec006ef7fe2743fba8a8b559cfaa3aec"
+  },
+  {
+    "path": "第一周实验报告_绿色出行积分系统_汇总版.docx",
+    "bytes": 4715698,
+    "sha256": "4b46ca55e33a347e01a0c0dc66e4667c348ed70eb0e19a64df3c5cda1262a92e"
+  }
+]
