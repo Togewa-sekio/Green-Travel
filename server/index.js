@@ -2,8 +2,9 @@ import express from 'express';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { networkInterfaces } from 'node:os';
-import { openDb } from './db.js';
-import { createApp } from './app.js';
+import { openDb } from './infrastructure/database.js';
+import { createServices } from './composition.js';
+import { createHttpApp } from './http/app.js';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const db = openDb(
   process.env.DATA_FILE || resolve(root, 'data/green-travel.sqlite'),
@@ -11,7 +12,11 @@ const db = openDb(
 );
 const host = process.env.HOST || '127.0.0.1';
 if (!['127.0.0.1', '0.0.0.0'].includes(host)) throw new Error('HOST must be 127.0.0.1 or 0.0.0.0');
-const app = createApp(db, { networkMode: host === '0.0.0.0' ? 'lan' : 'local' });
+const services = createServices(db);
+const app = createHttpApp(services, {
+  networkMode: host === '0.0.0.0' ? 'lan' : 'local',
+  demoEnabled: process.env.SEED_DEMO !== 'false',
+});
 if (process.argv.includes('--production')) {
   app.use(express.static(resolve(root, 'dist')));
   app.get('/{*path}', (_req, res) => res.sendFile(resolve(root, 'dist/index.html')));

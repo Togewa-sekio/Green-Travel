@@ -2,7 +2,8 @@ import { existsSync, statSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:net';
-import { spawn, execFile } from 'node:child_process';
+import { spawn } from 'node:child_process';
+import { openBrowser as launchBrowser } from './open-browser.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const noOpen = process.argv.includes('--no-open');
@@ -28,15 +29,15 @@ async function available(port) {
     probe.listen(port, host, () => probe.close(() => resolve(true)));
   });
 }
-function openBrowser(url) {
+async function openBrowser(url) {
   if (noOpen) return;
-  const onError = (error) => {
-    if (error) console.error(`Open this address in your browser: ${url}`);
-  };
-  if (process.platform === 'win32')
-    execFile('rundll32.exe', ['url.dll,FileProtocolHandler', url], { windowsHide: true }, onError);
-  else if (process.platform === 'darwin') execFile('open', [url], onError);
-  else execFile('xdg-open', [url], onError);
+  try {
+    const browser = await launchBrowser(url);
+    console.log(`Opened in ${browser}. If no tab appears, paste this address: ${url}`);
+  } catch (error) {
+    console.error(`Browser could not open automatically: ${error.message}`);
+    console.error(`The server is still available. Open this address manually: ${url}`);
+  }
 }
 function run(file, args) {
   return new Promise((resolve, reject) => {
@@ -59,7 +60,7 @@ for (let candidate = 4173; candidate <= 4183; candidate++) {
     }
     const url = `http://127.0.0.1:${candidate}`;
     console.log(`Green Travel is already running: ${url}`);
-    openBrowser(url);
+    await openBrowser(url);
     process.exit(0);
   }
   if (port === undefined && (await available(candidate))) port = candidate;
@@ -69,6 +70,8 @@ if (port === undefined)
 const buildFile = resolve(root, 'dist/index.html');
 const sourceFiles = [
   'src/main.jsx',
+  'src/api.js',
+  'src/progress.jsx',
   'src/calendar.js',
   'src/style.css',
   'index.html',
@@ -109,7 +112,7 @@ for (let i = 0; i < 100; i++) {
 }
 if (ready) {
   console.log('Keep this window open. Press Ctrl+C to stop.');
-  openBrowser(`http://127.0.0.1:${port}`);
+  await openBrowser(`http://127.0.0.1:${port}`);
 } else {
   console.error('Server did not start. Check the message above.');
   server.kill();

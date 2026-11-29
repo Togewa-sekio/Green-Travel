@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { sha256 } from '@noble/hashes/sha2.js';
-import { bytesToHex } from '@noble/hashes/utils.js';
+import { api } from './api.js';
 import { monthDays, shiftMonth } from './calendar.js';
 import {
   AreaChart,
@@ -53,6 +52,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import './style.css';
+import { GrowthPage, ReportModal, ModerationPanel } from './progress.jsx';
 
 const navs = [
   ['dashboard', '我的概览', LayoutDashboard],
@@ -61,6 +61,7 @@ const navs = [
   ['shop', '积分商城', ShoppingBag],
   ['community', '绿行社区', Users],
   ['wallet', '我的积分', Wallet],
+  ['growth', '绿色成长', Sprout],
 ];
 const modeIcons = {
   running: Footprints,
@@ -87,39 +88,6 @@ function addDay(s, n) {
   const d = new Date(`${s}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
-}
-async function api(url, body) {
-  const options = { credentials: 'same-origin', headers: {} };
-  let storageKey;
-  if (body !== undefined) {
-    options.method = 'POST';
-    options.headers['Content-Type'] = 'application/json';
-    options.body = JSON.stringify(body);
-    const fingerprint = bytesToHex(sha256(new TextEncoder().encode(`${url}:${options.body}`)));
-    storageKey = `request:${fingerprint}`;
-    let key = sessionStorage.getItem(storageKey);
-    if (!key) {
-      key = bytesToHex(crypto.getRandomValues(new Uint8Array(24)));
-      sessionStorage.setItem(storageKey, key);
-    }
-    options.headers['Idempotency-Key'] = key;
-  }
-  let res;
-  try {
-    res = await fetch(url, options);
-  } catch {
-    throw new Error('无法连接服务器，请检查网络和服务是否已启动后重试');
-  }
-  const data = await res.json();
-  if (storageKey && res.status < 500) sessionStorage.removeItem(storageKey);
-  if (!res.ok) {
-    if (res.status === 401 && !url.startsWith('/api/auth/'))
-      window.dispatchEvent(new Event('auth-expired'));
-    const error = new Error(data.error || '操作失败');
-    error.status = res.status;
-    throw error;
-  }
-  return data;
 }
 function Avatar({ name = '', size = '', index = 0 }) {
   return <span className={`avatar ${size} color-${index % 5}`}>{name.slice(0, 1)}</span>;
@@ -322,7 +290,7 @@ function App() {
     ['guide', '使用指南'],
     ['admin', '运营工作台'],
   ].find((n) => n[0] === current)?.[1];
-  const ctx = { state, busy, mutate, setModal, notify, go };
+  const ctx = { state, busy, mutate, setModal, notify, go, api };
   async function logout() {
     try {
       await api('/api/auth/logout', {});
@@ -460,6 +428,7 @@ function App() {
             {current === 'shop' && <Shop {...ctx} />}
             {current === 'community' && <Community {...ctx} />}
             {current === 'wallet' && <WalletPage {...ctx} />}
+            {current === 'growth' && <GrowthPage {...ctx} />}
             {current === 'settings' && <SettingsPage {...ctx} onLogout={() => setState(null)} />}
             {current === 'guide' && <Guide />}
             {current === 'admin' && <Admin {...ctx} />}
@@ -477,6 +446,9 @@ function App() {
         )}
         {modal?.type === 'product' && (
           <ProductModal {...ctx} product={modal.product} onClose={() => setModal(null)} />
+        )}
+        {modal?.type === 'report' && (
+          <ReportModal {...ctx} notice={toast} post={modal.post} onClose={() => setModal(null)} />
         )}
         {modal?.type === 'confirm' && (
           <Modal title={modal.title} onClose={() => setModal(null)}>
@@ -507,9 +479,41 @@ function App() {
   );
 }
 function Login({ onLogin, notify }) {
+  const [captcha, setCaptcha] = useState(null),
+    [captchaAnswer, setCaptchaAnswer] = useState(''),
+    [captchaError, setCaptchaError] = useState(''),
+    [captchaLoading, setCaptchaLoading] = useState(false);
+  async function loadCaptcha() {
+    setCaptchaLoading(true);
+    setCaptcha(null);
+    setCaptchaAnswer('');
+    setCaptchaError('');
+    try {
+      setCaptcha(await api('/api/auth/captcha'));
+    } catch (e) {
+      setCaptchaError(e.message);
+    } finally {
+      setCaptchaLoading(false);
+    }
+  }
   const [register, setRegister] = useState(false),
     [busy, setBusy] = useState(false),
-    [error, setError] = useState('');
+    [error, setError] = useState(''),
+    [demoEnabled, setDemoEnabled] = useState(false);
+  useEffect(() => {
+    let active = true;
+    api('/api/health')
+      .then((config) => {
+        if (active) setDemoEnabled(config.demoEnabled === true);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+  useEffect(() => {
+    if (!register) loadCaptcha();
+  }, [register]);
   async function submit(e, demo = false) {
     e?.preventDefault();
     setBusy(true);
@@ -518,10 +522,15 @@ function Login({ onLogin, notify }) {
       const body = demo
         ? { username: 'demo', password: 'Green2026!' }
         : Object.fromEntries(new FormData(e.currentTarget));
+      if (!register || demo) {
+        if (!captchaAnswer.trim()) throw new Error('请输入图片验证码');
+        body.captcha = captchaAnswer;
+      }
       await api(`/api/auth/${register && !demo ? 'register' : 'login'}`, body);
       await onLogin();
     } catch (err) {
       setError(err.message);
+      if (!register || demo) await loadCaptcha();
     } finally {
       setBusy(false);
     }
@@ -595,10 +604,55 @@ function Login({ onLogin, notify }) {
                 required
                 minLength={8}
                 maxLength={128}
-                placeholder="至少 8 位字符"
+                pattern={register ? '.*[a-zA-Z].*' : undefined}
+                title={register ? '8 至 128 位，必须包含至少一个英文字母' : undefined}
+                placeholder={register ? '至少 8 位，须包含英文字母' : '输入密码'}
                 autoComplete={register ? 'new-password' : 'current-password'}
               />
             </label>
+            {register ? (
+              <p className="subtle-note">
+                密码为 8 至 128 位，须包含至少一个英文字母。已有账号仍可使用原密码登录。
+              </p>
+            ) : (
+              <div className="captcha-field">
+                <label>
+                  图片验证码
+                  <input
+                    name="captcha"
+                    aria-label="图片验证码"
+                    autoComplete="off"
+                    maxLength={5}
+                    required
+                    value={captchaAnswer}
+                    onChange={(e) => setCaptchaAnswer(e.target.value)}
+                    placeholder="输入图中 5 位字符，不区分大小写"
+                  />
+                </label>
+                <div className="captcha-row">
+                  {captcha ? (
+                    <img src={captcha.image} alt="登录图片验证码" width="180" height="56" />
+                  ) : (
+                    <span className="muted">
+                      {captchaLoading ? '正在获取验证码…' : '验证码未加载'}
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    className="text-button"
+                    onClick={loadCaptcha}
+                    disabled={busy || captchaLoading}
+                  >
+                    换一张
+                  </button>
+                </div>
+                {captchaError && (
+                  <p role="alert" className="form-error">
+                    {captchaError}
+                  </p>
+                )}
+              </div>
+            )}
             {error && (
               <p className="form-error" role="alert">
                 {error}
@@ -618,18 +672,30 @@ function Login({ onLogin, notify }) {
           >
             {register ? '已有账号？返回登录' : '还没有账号？注册账户'}
           </button>
-          <div className="divider">
-            <span>或先体验一下</span>
-          </div>
-          <Busy busy={busy} className="btn full" onClick={(e) => submit(e, true)}>
-            <Sprout size={17} />
-            进入演示账户
-          </Busy>
-          <p className="login-note">
-            演示账号 demo / Green2026!
-            <br />
-            管理员 admin / Green2026! · 仅限本机实验
-          </p>
+          {demoEnabled && (
+            <>
+              <div className="divider">
+                <span>或先体验一下</span>
+              </div>
+              <Busy
+                busy={busy}
+                className="btn full"
+                onClick={(e) =>
+                  register
+                    ? (setRegister(false), setError('请填写图片验证码后进入演示账户'))
+                    : submit(e, true)
+                }
+              >
+                <Sprout size={17} />
+                进入演示账户
+              </Busy>
+              <p className="login-note">
+                演示账号 demo / Green2026!
+                <br />
+                管理员 admin / Green2026! · 仅限本机实验
+              </p>
+            </>
+          )}
         </div>
         <small className="login-foot">绿行 · 让低碳生活触手可及</small>
       </section>
@@ -676,7 +742,7 @@ function TripTable({ trips, modes, limit }) {
         <thead>
           <tr>
             <th>出行方式</th>
-            <th>出行日期</th>
+            <th>出行时间</th>
             <th>里程</th>
             <th>碳减排量</th>
             <th className="align-right">获得积分</th>
@@ -688,7 +754,14 @@ function TripTable({ trips, modes, limit }) {
               <td>
                 <Mode id={t.mode} modes={modes} />
               </td>
-              <td className="muted">{t.date}</td>
+              <td className="muted">
+                <div>{t.date}</div>
+                <small className="trip-period">
+                  {t.started_at && t.ended_at
+                    ? `${t.started_at.slice(11)} - ${t.ended_at.slice(0, 10) !== t.date ? `${t.ended_at.slice(5, 10)} ` : ''}${t.ended_at.slice(11)}`
+                    : '时间未记录'}
+                </small>
+              </td>
               <td>
                 {number(t.km)} <span className="muted">km</span>
               </td>
@@ -1088,7 +1161,9 @@ function Trips({ state, setModal }) {
       </section>
       <p className="subtle-note">
         <Info size={15} />
-        支持补录过去 7 天的出行；同日相同方式与里程会被识别为重复记录。出行积分每日上限 1,000。
+        支持补录过去 7
+        天的出行；不同时段的往返可分别记录，重复或重叠时段不可提交。出行积分按出发日期计算，每日上限
+        1,000。
       </p>
     </>
   );
@@ -1096,13 +1171,14 @@ function Trips({ state, setModal }) {
 function TripModal({ state, busy, mutate, onClose }) {
   const [mode, setMode] = useState('ebike'),
     [km, setKm] = useState(''),
-    [date, setDate] = useState(state.today);
+    [startedAt, setStartedAt] = useState(''),
+    [endedAt, setEndedAt] = useState('');
   const grams = Math.round(Number(km) * (180 - state.modes.find((m) => m.id === mode).factor));
   async function submit(e) {
     e.preventDefault();
     await mutate(
       '/api/trips',
-      { mode, km: Number(km), date },
+      { mode, km: Number(km), startedAt, endedAt },
       (r) =>
         `出行已记录：减排 ${kg(r.grams)} kg，获得 ${r.points} 积分${r.capped ? '（已触及当日积分上限）' : ''}`,
     );
@@ -1128,31 +1204,44 @@ function TripModal({ state, busy, mutate, onClose }) {
               );
             })}
           </div>
-          <div className="form-grid">
+          <label>
+            出行里程（km）
+            <input
+              type="number"
+              name="km"
+              min="0.01"
+              max="200"
+              step="0.01"
+              required
+              value={km}
+              onChange={(e) => setKm(e.target.value)}
+              placeholder="例如 5.00"
+              autoFocus
+            />
+          </label>
+          <div className="form-grid trip-time-fields">
             <label>
-              出行里程（km）
+              出发时间（北京时间）
               <input
-                type="number"
-                name="km"
-                min="0.01"
-                max="200"
-                step="0.01"
+                type="datetime-local"
                 required
-                value={km}
-                onChange={(e) => setKm(e.target.value)}
-                placeholder="例如 5.00"
-                autoFocus
+                step="60"
+                min={`${addDay(state.today, -7)}T00:00`}
+                max={`${state.today}T23:59`}
+                value={startedAt}
+                onChange={(e) => setStartedAt(e.target.value)}
               />
             </label>
             <label>
-              出行日期
+              结束时间（北京时间）
               <input
-                type="date"
+                type="datetime-local"
                 required
-                min={addDay(state.today, -7)}
-                max={state.today}
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
+                step="60"
+                min={startedAt || `${addDay(state.today, -7)}T00:00`}
+                max={`${state.today}T23:59`}
+                value={endedAt}
+                onChange={(e) => setEndedAt(e.target.value)}
               />
             </label>
           </div>
@@ -1172,7 +1261,7 @@ function TripModal({ state, busy, mutate, onClose }) {
             </span>
           </div>
           <p className="subtle-note">
-            以上为客户端估算，最终积分由服务器复算并应用当日上限。请如实填写，不含实际行程核验。
+            支持跨午夜出行，积分与全勤按出发日期归属。以上为客户端估算，最终由服务器复算；请如实填写，不含实际行程核验。
           </p>
         </div>
         <div className="modal-actions">
@@ -1188,7 +1277,7 @@ function TripModal({ state, busy, mutate, onClose }) {
     </Modal>
   );
 }
-function Leaderboard({ state, notify }) {
+function Leaderboard({ state, notify, mutate, busy }) {
   const [period, setPeriod] = useState('week'),
     [data, setData] = useState(null),
     [error, setError] = useState('');
@@ -1206,7 +1295,7 @@ function Leaderboard({ state, notify }) {
     return () => {
       cancelled = true;
     };
-  }, [period, state.user.grams]);
+  }, [period, state.user.grams, state.user.rankingEnabled]);
   const my = data?.mine;
   return (
     <>
@@ -1214,7 +1303,32 @@ function Leaderboard({ state, notify }) {
         eyebrow="GREENER TOGETHER"
         title="和同行者，一起向绿而行"
         description="不比速度，比一比为地球留下的改变。"
-      />
+      >
+        {state.user.role === 'user' && (
+          <div className="ranking-choice">
+            <Busy
+              busy={busy}
+              className={`btn ${state.user.rankingEnabled ? '' : 'primary'}`}
+              aria-pressed={state.user.rankingEnabled}
+              onClick={() =>
+                mutate(
+                  '/api/ranking-preference',
+                  { enabled: !state.user.rankingEnabled },
+                  state.user.rankingEnabled
+                    ? '已退出公开排名，出行与积分继续保留'
+                    : '已参与公开排名',
+                  false,
+                )
+              }
+            >
+              {state.user.rankingEnabled ? '退出排行榜' : '参与排行榜'}
+            </Busy>
+            <small className="muted">
+              {state.user.rankingEnabled ? '当前参与公开排名' : '当前不参与公开排名'}
+            </small>
+          </div>
+        )}
+      </PageHead>
       <div className="leaderboard-toolbar">
         <div className="segmented">
           {[
@@ -1248,7 +1362,13 @@ function Leaderboard({ state, notify }) {
               </span>
               <div>
                 <h2>我的绿色排名</h2>
-                <p>{my ? `本期减排 ${kg(my.grams)} kg CO₂e` : '管理员不参与用户排名'}</p>
+                <p>
+                  {my
+                    ? `本期减排 ${kg(my.grams)} kg CO₂e`
+                    : state.user.role === 'admin'
+                      ? '管理员不参与用户排名'
+                      : '你已退出公开排名，出行和积分不受影响'}
+                </p>
               </div>
             </div>
             <strong>{my ? `# ${my.rank}` : '—'}</strong>
@@ -1267,14 +1387,12 @@ function Leaderboard({ state, notify }) {
                   <tr>
                     <th>排名</th>
                     <th>绿色同行者</th>
-                    <th>出行次数</th>
-                    <th>绿色里程</th>
                     <th className="align-right">碳减排量</th>
                   </tr>
                 </thead>
                 <tbody>
                   {data.rows.map((r, i) => (
-                    <tr key={r.id} className={r.id === state.user.id ? 'my-row' : ''}>
+                    <tr key={i} className={r.isMe ? 'my-row' : ''}>
                       <td>
                         <span className={`rank-number rank-${r.rank}`}>
                           {r.rank <= 3 ? <Medal size={23} /> : r.rank}
@@ -1285,11 +1403,9 @@ function Leaderboard({ state, notify }) {
                         <div className="person-cell">
                           <Avatar name={r.name} index={i} />
                           <strong>{r.name}</strong>
-                          {r.id === state.user.id && <span className="tiny-badge">我</span>}
+                          {r.isMe && <span className="tiny-badge">我</span>}
                         </div>
                       </td>
-                      <td>{r.trips} 次</td>
-                      <td>{number(r.km)} km</td>
                       <td className="align-right">
                         <strong className="green-text">{kg(r.grams)}</strong>{' '}
                         <span className="muted">kg CO₂e</span>
@@ -1417,6 +1533,13 @@ function Shop({ state, setModal, busy, mutate, notify }) {
                     <small>
                       订单 #{o.id} · {dateLabel(o.created)}
                     </small>
+                    {o.status === 'completed' && (
+                      <small>
+                        {o.verified_at
+                          ? `核销时间：${dateLabel(o.verified_at)} · 操作人 #${o.verified_by}`
+                          : '旧订单未记录核销人及时间'}
+                      </small>
+                    )}
                     {o.status === 'pending' && (
                       <span className="order-code">
                         核销码 {o.code}
@@ -1615,6 +1738,15 @@ function Community({ state, busy, mutate, setModal }) {
                     <Heart size={17} fill={p.liked ? 'currentColor' : 'none'} />
                     {p.likes || '赞'}
                   </button>
+                  {p.user_id !== state.user.id && (
+                    <button
+                      className="text-button"
+                      disabled={busy}
+                      onClick={() => setModal({ type: 'report', post: p })}
+                    >
+                      举报
+                    </button>
+                  )}
                   <span>
                     <Leaf size={13} />
                     低碳生活，从分享开始
@@ -1642,6 +1774,26 @@ function Community({ state, busy, mutate, setModal }) {
           </h3>
           <p>真实分享，友善交流。保护个人隐私，不发布广告、恶意或违法内容。</p>
           <p>分享和点赞不产生积分。管理员可移除不当动态。</p>
+          <section className="my-reports">
+            <h3>我的举报</h3>
+            {!state.reports?.length && <p>暂无举报记录。</p>}
+            {state.reports?.map((r) => (
+              <div key={r.id}>
+                <strong>
+                  动态 #{r.post_id} ·{' '}
+                  {
+                    {
+                      pending: '待审核',
+                      dismissed: '未发现违规',
+                      removed: '已移除',
+                      unavailable: '动态已不存在',
+                    }[r.status]
+                  }
+                </strong>
+                {r.review_note && <p>{r.review_note}</p>}
+              </div>
+            ))}
+          </section>
         </aside>
       </div>
     </>
@@ -1867,6 +2019,8 @@ function SettingsPage({ state, busy, mutate, onLogout }) {
                 required
                 minLength={8}
                 maxLength={128}
+                pattern=".*[a-zA-Z].*"
+                title="新密码须包含至少一个英文字母"
                 autoComplete="new-password"
               />
             </label>
@@ -1903,7 +2057,7 @@ function Guide() {
         <section>
           <h2>01 / 记录绿色出行</h2>
           <p>
-            点击「记录出行」，选择方式、填写实际里程及日期。支持跑步 /
+            点击「记录出行」，选择方式、填写实际里程、出发时间和结束时间（北京时间）。支持跑步 /
             步行、自行车、公交车、共享单车和共享电动自行车；可补录过去 7 天。单次里程 0.01–200
             km，最多两位小数。
           </p>
@@ -1918,7 +2072,7 @@ function Guide() {
           <div className="guide-example">共享电动自行车 5 km → 0.825 kg CO₂e → 82 积分</div>
           <p>
             参数为课程实验模拟值，并非经核证的减排系数；手动填报暂不接入 GPS
-            或运营商行程验证。重复的日期、方式、里程组合不可再次提交。
+            或运营商行程验证。同一账号下，相同起止时段视为重复；与已记录时段重叠的出行不可提交，即使修改方式或里程也不例外。相邻时段可以衔接。历史记录的时间未采集，不参与时段校验；请勿重复补报。跨午夜出行全部归属出发日期，不拆分积分或全勤天数。
           </p>
         </section>
         <section>
@@ -1957,7 +2111,44 @@ function Guide() {
 function Admin({ state, busy, mutate, setModal, notify }) {
   const [overview, setOverview] = useState(null),
     [code, setCode] = useState(''),
-    [error, setError] = useState('');
+    [error, setError] = useState(''),
+    [exporting, setExporting] = useState(false);
+  async function exportUsers() {
+    if (exporting) return;
+    setExporting(true);
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15000);
+    try {
+      const response = await fetch('/api/admin/users/export', {
+        credentials: 'same-origin',
+        signal: controller.signal,
+      });
+      if (!response.ok) {
+        const result = await response.json();
+        throw new Error(result.error || '导出失败，请重试');
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `green-travel-users-${state.today}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      notify('用户数据表已生成，请妥善保管，不要上传公开仓库');
+    } catch (error) {
+      notify(
+        controller.signal.aborted
+          ? '导出超时，请稍后重试'
+          : error.message || '无法连接服务器，请稍后重试',
+        'error',
+      );
+    } finally {
+      clearTimeout(timeout);
+      setExporting(false);
+    }
+  }
   useEffect(() => {
     let active = true;
     api('/api/admin/overview')
@@ -1974,12 +2165,17 @@ function Admin({ state, busy, mutate, setModal, notify }) {
   return (
     <>
       <PageHead eyebrow="OPERATIONS" title="运营工作台" description="维护商品库存，核销兑换订单。">
+        <Busy className="btn" busy={exporting} onClick={exportUsers}>
+          <Download size={17} />
+          导出用户数据
+        </Busy>
         <button className="btn primary" onClick={() => setModal({ type: 'product' })}>
           <Plus size={17} />
           添加商品
         </button>
       </PageHead>
       {error && <p className="form-error">{error}</p>}
+      <ModerationPanel api={api} state={state} busy={busy} mutate={mutate} />
       {overview && (
         <Stats
           items={[

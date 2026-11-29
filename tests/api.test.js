@@ -5,9 +5,18 @@ import { randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { openDb, hashPassword, verifyPassword, transaction } from '../server/db.js';
 import { createApp } from '../server/app.js';
-import { estimate, day, shiftDay, weekStart, attendancePeriods } from '../server/domain.js';
+import { login } from './helpers/captcha.js';
+import {
+  estimate,
+  day,
+  shiftDay,
+  weekStart,
+  attendancePeriods,
+  parseTripTime,
+} from '../server/domain.js';
 
 async function fixture(t) {
   const db = openDb(':memory:', false);
@@ -32,7 +41,7 @@ async function fixture(t) {
     [other, 'other'],
     [admin, 'admin'],
   ])
-    await agent.post('/api/auth/login').send({ username, password: 'Password123!' }).expect(200);
+    await login(agent, { username, password: 'Password123!' });
   db.prepare(
     'INSERT INTO products(name,description,price,stock,image,category) VALUES(?,?,?,?,?,?)',
   ).run('测试商品', '测试', 40, 2, 'photo-1602143407151-7111542de6e8', '生活好物');
@@ -42,7 +51,13 @@ async function fixture(t) {
 function post(agent, path, body = {}, key = randomUUID()) {
   return agent.post(path).set('Idempotency-Key', key).send(body);
 }
-const trip = (overrides = {}) => ({ mode: 'ebike', km: 5, date: day(), ...overrides });
+const trip = ({ date = day(-1), ...overrides } = {}) => ({
+  mode: 'ebike',
+  km: 5,
+  startedAt: `${date}T00:00`,
+  endedAt: `${date}T00:01`,
+  ...overrides,
+});
 test('formula: factors, precision and input validation', () => {
   assert.deepEqual(estimate('ebike', 5), { grams: 825, points: 82 });
   assert.deepEqual(estimate('bus', 5), { grams: 500, points: 50 });
@@ -55,6 +70,126 @@ test('formula: factors, precision and input validation', () => {
     ['bus', NaN],
   ])
     assert.throws(() => estimate(...args));
+});
+test('travel timestamps are strict minute-precision Beijing times', () => {
+  assert.equal(parseTripTime('2026-10-25T08:30'), Date.parse('2026-10-25T00:30:00Z'));
+  assert.equal(parseTripTime('2024-02-29T00:00'), Date.parse('2024-02-28T16:00:00Z'));
+  for (const value of [
+    '2026-02-29T08:00',
+    '2026-04-31T08:00',
+    '2026-10-25T24:00',
+    '2026-10-25T08:60',
+    '2026-10-25T08:00Z',
+    '2026-10-25',
+    null,
+  ])
+    assert.ok(Number.isNaN(parseTripTime(value)));
+});
+test('same-mode same-distance return trips, adjacent intervals and separate users are allowed', async (t) => {
+  const { user, other } = await fixture(t);
+  const morning = trip({ startedAt: `${day(-1)}T08:00`, endedAt: `${day(-1)}T08:30` });
+  await post(user, '/api/trips', morning).expect(200);
+  await post(user, '/api/trips', {
+    ...morning,
+    startedAt: `${day(-1)}T18:00`,
+    endedAt: `${day(-1)}T18:30`,
+  }).expect(200);
+  await post(user, '/api/trips', {
+    ...morning,
+    startedAt: `${day(-1)}T08:30`,
+    endedAt: `${day(-1)}T09:00`,
+  }).expect(200);
+  await post(other, '/api/trips', morning).expect(200);
+  const s = (await user.get('/api/state')).body;
+  assert.equal(s.trips.length, 3);
+  assert.equal(s.user.points, 246);
+  assert.equal(s.trips[0].started_at, `${day(-1)}T18:00`);
+  assert.equal(s.trips[0].ended_at, `${day(-1)}T18:30`);
+});
+test('duplicate and overlapping intervals cannot be bypassed by changing mode or distance', async (t) => {
+  const { user } = await fixture(t);
+  const date = day(-1);
+  await post(
+    user,
+    '/api/trips',
+    trip({ startedAt: `${date}T08:00`, endedAt: `${date}T09:00` }),
+  ).expect(200);
+  for (const [start, end] of [
+    ['08:00', '09:00'],
+    ['08:15', '08:45'],
+    ['07:30', '08:30'],
+    ['08:30', '09:30'],
+    ['07:00', '10:00'],
+  ]) {
+    await post(
+      user,
+      '/api/trips',
+      trip({ mode: 'bus', km: 7, startedAt: `${date}T${start}`, endedAt: `${date}T${end}` }),
+    ).expect(409);
+  }
+  const s = (await user.get('/api/state')).body;
+  assert.equal(s.trips.length, 1);
+  assert.equal(s.ledger.length, 1);
+  assert.equal(s.user.points, 82);
+});
+test('timestamps are required, chronological, real dates, not in future, and within the backfill window', async (t) => {
+  const { user } = await fixture(t);
+  for (const changes of [
+    { startedAt: undefined },
+    { endedAt: undefined },
+    { endedAt: `${day(-1)}T00:00` },
+    { endedAt: `${day(-2)}T23:59` },
+    { startedAt: '2026-02-30T08:00' },
+    { endedAt: '2026-04-31T09:00' },
+    { startedAt: `${day(-1)}T24:00` },
+    { endedAt: `${day(-1)}T12:60` },
+    { endedAt: `${day(1)}T00:00` },
+  ])
+    await post(user, '/api/trips', trip(changes)).expect(400);
+  await post(user, '/api/trips', trip({ date: day(-8) })).expect(400);
+  await post(user, '/api/trips', { mode: 'bus', km: 5, date: day(-1) }).expect(400);
+  await post(user, '/api/trips', trip({ date: day(-7) })).expect(200);
+});
+test('cross-midnight journeys belong only to their start date and exported times persist', async (t) => {
+  const { user } = await fixture(t);
+  await post(
+    user,
+    '/api/trips',
+    trip({ startedAt: `${day(-2)}T23:30`, endedAt: `${day(-1)}T00:30` }),
+  ).expect(200);
+  await post(
+    user,
+    '/api/trips',
+    trip({ startedAt: `${day(-1)}T00:15`, endedAt: `${day(-1)}T00:45` }),
+  ).expect(409);
+  const s = (await user.get('/api/state')).body;
+  assert.equal(s.trips[0].date, day(-2));
+  assert.equal(s.user.points, 82);
+  const csv = await user.get('/api/export').expect(200);
+  assert.match(csv.text, /出发时间\(北京时间\),结束时间\(北京时间\)/);
+  assert.ok(csv.text.includes(`${day(-2)} 23:30,${day(-1)} 00:30`));
+});
+test('legacy database migration preserves balances and unknown times and remains restart-safe', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'green-travel-migration-'));
+  const file = join(dir, 'legacy.sqlite');
+  let db = new DatabaseSync(file);
+  try {
+    db.exec(`CREATE TABLE trips(id INTEGER PRIMARY KEY,user_id INTEGER NOT NULL,mode TEXT NOT NULL,km REAL NOT NULL,date TEXT NOT NULL,grams INTEGER NOT NULL,points INTEGER NOT NULL,created TEXT NOT NULL);
+      INSERT INTO trips VALUES(1,1,'ebike',5,'2026-10-20',825,82,'2026-10-20T00:00:00Z');`);
+    db.close();
+    db = openDb(file, false);
+    const legacy = db.prepare('SELECT * FROM trips').get();
+    assert.equal(legacy.grams, 825);
+    assert.equal(legacy.points, 82);
+    assert.equal(legacy.started_at, null);
+    assert.equal(legacy.ended_at, null);
+    db.close();
+    db = openDb(file, false);
+    assert.deepEqual(db.prepare('SELECT * FROM trips').get(), legacy);
+  } finally {
+    db.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 test('calendar uses Shanghai dates, Monday weeks and closed backfill windows', () => {
   assert.equal(day(0, new Date('2026-10-20T16:01:00Z')), '2026-10-21');
@@ -90,10 +225,7 @@ test('register, case-insensitive uniqueness, protected state and logout', async 
     .expect(409);
   await agent.post('/api/auth/logout').send({}).expect(200);
   await agent.get('/api/state').expect(401);
-  await agent
-    .post('/api/auth/login')
-    .send({ username: 'newuser', password: 'WrongPass123!' })
-    .expect(401);
+  await login(agent, { username: 'newuser', password: 'WrongPass123!' }, 401);
 });
 test('travel credits server-computed values and rejects duplicate journeys', async (t) => {
   const { user } = await fixture(t);
@@ -139,11 +271,17 @@ test('daily points cap does not discard carbon records or affect other days', as
     (await post(user, '/api/trips', trip({ mode: 'bicycle', km: 100 }))).body.points,
     1000,
   );
-  const second = (await post(user, '/api/trips', trip({ km: 10 }))).body;
+  const second = (
+    await post(
+      user,
+      '/api/trips',
+      trip({ km: 10, startedAt: `${day(-1)}T00:01`, endedAt: `${day(-1)}T00:02` }),
+    )
+  ).body;
   assert.equal(second.points, 0);
   assert.ok(second.capped);
   assert.equal(
-    (await post(user, '/api/trips', trip({ date: shiftDay(day(), -1) }))).body.points,
+    (await post(user, '/api/trips', trip({ date: shiftDay(day(), -2) }))).body.points,
     82,
   );
   const s = (await user.get('/api/state')).body;
@@ -265,7 +403,7 @@ test('attendance requires every day, rewards only once, weekly and monthly indep
 test('profile permissions and password change invalidates all sessions', async (t) => {
   const { user, app } = await fixture(t);
   const second = request.agent(app);
-  await second.post('/api/auth/login').send({ username: 'tester', password: 'Password123!' });
+  await login(second, { username: 'tester', password: 'Password123!' });
   await post(user, '/api/profile', {
     name: '新昵称',
     gender: '女',
@@ -285,10 +423,7 @@ test('profile permissions and password change invalidates all sessions', async (
   }).expect(200);
   await user.get('/api/state').expect(401);
   await second.get('/api/state').expect(401);
-  await user
-    .post('/api/auth/login')
-    .send({ username: 'tester', password: 'NewPassword123!' })
-    .expect(200);
+  await login(user, { username: 'tester', password: 'NewPassword123!' });
 });
 test('administrator product operations require role, validate stock and enforce optimistic versions', async (t) => {
   const { user, admin } = await fixture(t);
@@ -309,6 +444,56 @@ test('administrator product operations require role, validate stock and enforce 
   await post(admin, '/api/admin/products/2', { ...p, version: 1 }).expect(409);
   assert.equal((await user.get('/api/state')).body.products.length, 1);
   assert.equal((await admin.get('/api/state')).body.products.length, 2);
+});
+test('user export is administrator-only and contains all accounts, current balances and no secrets', async (t) => {
+  const { app, user, other, admin, db } = await fixture(t);
+  await request(app).get('/api/admin/users/export').expect(401);
+  await user.get('/api/admin/users/export').expect(403);
+  await other.get('/api/admin/users/export').expect(403);
+  await post(user, '/api/trips', trip()).expect(200);
+  await post(user, '/api/orders', { productId: 1, quantity: 1, version: 1 }).expect(200);
+  db.prepare('UPDATE users SET name=?,created=? WHERE username=?').run(
+    '林,"小满"',
+    '2026-11-16T16:30:00Z',
+    'tester',
+  );
+  const csv = await admin.get('/api/admin/users/export').expect(200);
+  assert.match(csv.headers['content-type'], /text\/csv; charset=utf-8/);
+  assert.match(
+    csv.headers['content-disposition'],
+    /attachment; filename="green-travel-users-\d{4}-\d{2}-\d{2}\.csv"/,
+  );
+  assert.equal(csv.headers['cache-control'], 'no-store');
+  assert.equal(csv.text.charCodeAt(0), 0xfeff);
+  const lines = csv.text.trimEnd().split('\r\n');
+  assert.equal(lines.length, 4);
+  assert.match(lines[0], /积分余额/);
+  assert.ok(
+    lines[1].includes(
+      '"tester","林,""小满""","未设置","普通用户",42,"0.825",1,5,"2026-11-17 00:30:00"',
+    ),
+  );
+  assert.ok(lines[2].includes('"other","other","未设置","普通用户",0,"0.000",0,0,'));
+  assert.ok(lines[3].includes('"admin","admin","未设置","管理员",0,'));
+  assert.ok(!/password|token|session|Password123!/i.test(csv.text));
+  for (const row of db.prepare('SELECT password FROM users').all())
+    assert.ok(!csv.text.includes(row.password));
+});
+test('user export is not paginated and escapes formula-like nicknames', async (t) => {
+  const { admin, db } = await fixture(t);
+  const add = db.prepare('INSERT INTO users(username,name,password,created) VALUES(?,?,?,?)');
+  for (let i = 0; i < 105; i++)
+    add.run(
+      `export_${i}`,
+      i === 0 ? '=HYPERLINK("bad")' : '测试用户',
+      'not-exported',
+      '2026-11-16T00:00:00Z',
+    );
+  const csv = await admin.get('/api/admin/users/export').expect(200);
+  assert.equal(csv.text.trimEnd().split('\r\n').length, 109);
+  assert.ok(csv.text.includes('"\'=HYPERLINK(""bad"")"'));
+  assert.ok(csv.text.includes('"export_104"'));
+  assert.ok(!csv.text.includes('not-exported'));
 });
 test('CSV exports only authenticated owner data and includes UTF-8 headings', async (t) => {
   const { user, other } = await fixture(t);
@@ -377,7 +562,8 @@ test('personal rank remains available outside the top 100', async (t) => {
   });
   const result = (await user.get('/api/leaderboard?period=all').expect(200)).body;
   assert.equal(result.rows.length, 100);
-  assert.equal(result.mine.id, 1);
+  assert.equal(result.mine.name, 'tester');
+  assert.equal(result.mine.id, undefined); // Public ranking no longer exposes account IDs.
   assert.equal(result.mine.rank, 102);
 });
 test('leaderboard excludes last week from weekly results and groups by calendar dates', async (t) => {
@@ -397,6 +583,11 @@ test('health endpoint is available without a login', async (t) => {
   assert.equal(res.body.application, 'green-travel');
   assert.equal(res.body.status, 'ready');
   assert.equal(res.body.networkMode, 'local');
+  assert.equal(res.body.demoEnabled, true);
+  const privateMode = await request(createApp(db, { demoEnabled: false }))
+    .get('/api/health')
+    .expect(200);
+  assert.equal(privateMode.body.demoEnabled, false);
   const lan = await request(createApp(db, { networkMode: 'lan' }))
     .get('/api/health')
     .expect(200);

@@ -22,4 +22,11 @@ if not exist "node_modules\vite\bin\vite.js" (
   )
 )
 node scripts\launch.mjs %*
-if errorlevel 1 pause
+set "GREEN_EXIT=%ERRORLEVEL%"
+if not "%GREEN_EXIT%"=="0" echo Startup failed. Please keep this window open and share the message above.
+if /I "%~1"=="--no-open" exit /b %GREEN_EXIT%
+echo.
+echo If the browser did not open, copy the http://127.0.0.1 address above into Chrome.
+echo Press any key to close this launcher window.
+pause >nul
+exit /b %GREEN_EXIT%
