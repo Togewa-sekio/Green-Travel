@@ -1,5 +1,7 @@
 # 绿行 Green Steps
 
+Green-Travel · Software Engineering Lab Assignment
+
 绿色出行碳减排积分平台，面向 PC 浏览器的本机实验版。记录出行、模拟减排、积累积分、兑换好物，也能与同行者分享日常。
 
 本项目不接入付费 AI、中转站或外部出行平台。安装依赖需要网络；安装完成后，日常使用可完全离线。它不是 Windows 原生安装包，而是“本机服务器 + 浏览器”形式的 PC 应用。
@@ -145,12 +147,12 @@ docs/                  验收说明和任务状态
 ## 放进 GitHub Desktop
 
 1. 在 GitHub Desktop 选择 **File → Add local repository**。
-2. 选择本 README 所在的 `green-travel` 文件夹，不要选择外层 `video-agent`。
+2. 选择本 README 所在的 `green-travel` 文件夹，不要选择外层 `mail-sdk`。
 3. 在 **History** 中查看实际提交。AI 创建的记录使用 `Codex (AI assistant)` 作者，不冒充组员。
-4. 自己确认不含敏感内容后，点击 **Publish repository**；初期建议保持私有。
+4. 当前项目已关联 [Togewa-sekio/Green-Travel](https://github.com/Togewa-sekio/Green-Travel)，不需要再次 **Publish repository** 创建仓库；后续使用 **Fetch origin** / **Pull origin** 获取更新，使用 **Push origin** 上传已提交内容。
 5. 之后每完成一项真实修改，就写清说明再 Commit、Push。组员各自使用自己的账号，不复制虚假贡献记录。
 
-此处只是本地仓库，尚未替你发布到 GitHub，也未创建线上 Projects。可以用任务清单中的条目创建 GitHub Issues，再放入 Todo / In Progress / In Review / Done 看板；“小组人工验收”在你们检查前应保持待办。
+本地历史与 GitHub 的初始 README 通过普通合并保留，不强制覆盖、不改写原作者或历史时间。线上 Projects 尚未创建；可以用任务清单中的条目创建 GitHub Issues，再放入 Todo / In Progress / In Review / Done 看板；“小组人工验收”在你们检查前应保持待办。GitHub 上传代码不代表自动更新云服务器运行版本。
 
 ## 当前边界
 
