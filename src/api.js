@@ -19,10 +19,18 @@ export async function api(url, body) {
   const controller = new AbortController();
   options.signal = controller.signal;
   const timeout = setTimeout(() => controller.abort(), 15000);
-  let res, data;
+  let res;
+  let data = null;
+  let parsed = false;
   try {
     res = await fetch(url, options);
-    data = await res.json();
+    try {
+      data = await res.json();
+      parsed = true;
+    } catch (error) {
+      // The timeout also covers reading the response body.
+      if (controller.signal.aborted) throw error;
+    }
   } catch {
     throw new Error(
       controller.signal.aborted
@@ -36,7 +44,12 @@ export async function api(url, body) {
   if (!res.ok) {
     if (res.status === 401 && !url.startsWith('/api/auth/'))
       window.dispatchEvent(new Event('auth-expired'));
-    const error = new Error(data.error || '操作失败');
+    const error = new Error(data?.error || `请求失败（HTTP ${res.status}）`);
+    error.status = res.status;
+    throw error;
+  }
+  if (!parsed) {
+    const error = new Error('服务器返回了无法解析的响应，请稍后重试');
     error.status = res.status;
     throw error;
   }

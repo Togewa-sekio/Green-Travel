@@ -357,9 +357,11 @@ test('order ownership, administrator verification and immutable historical prici
 });
 test('leaderboard filters weeks and months, excludes admin and handles ties', async (t) => {
   const { user, other, admin } = await fixture(t);
-  await post(user, '/api/trips', trip());
-  await post(other, '/api/trips', trip());
-  await post(admin, '/api/trips', trip());
+  // Anchor to a day that is inside both the current week and the current month.
+  const date = weekStart() >= `${day().slice(0, 7)}-01` ? weekStart() : day();
+  await post(user, '/api/trips', trip({ date }));
+  await post(other, '/api/trips', trip({ date }));
+  await post(admin, '/api/trips', trip({ date }));
   for (const period of ['week', 'month', 'all']) {
     const rows = (await user.get(`/api/leaderboard?period=${period}`)).body.rows;
     assert.equal(rows.length, 2);

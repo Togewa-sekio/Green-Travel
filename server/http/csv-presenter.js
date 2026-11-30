@@ -1,5 +1,12 @@
-import { toCsv } from '../csv.js';
+import { toCsv, toLooseCsv } from '../csv.js';
 import { MODES } from '../domain/travel.js';
+
+const MODE_NAMES = new Map(MODES.map((mode) => [mode.id, mode.name]));
+
+function modeName(id) {
+  return MODE_NAMES.get(id) ?? String(id ?? '');
+}
+
 export function formatUserCsv(rows) {
   const formatDate = new Intl.DateTimeFormat('sv-SE', {
     timeZone: 'Asia/Shanghai',
@@ -40,13 +47,24 @@ export function formatUserCsv(rows) {
   return csv;
 }
 export function formatTripCsv(rows) {
-  const csv =
-    '\uFEFF出发日期,出行方式,里程(km),减排量(kgCO2e),积分,出发时间(北京时间),结束时间(北京时间)\r\n' +
-    rows
-      .map(
-        (r) =>
-          `${r.date},${MODES.find((m) => m.id === r.mode).name},${r.km},${(r.grams / 1000).toFixed(3)},${r.points},${r.started_at?.replace('T', ' ') || '时间未记录'},${r.ended_at?.replace('T', ' ') || '时间未记录'}`,
-      )
-      .join('\r\n');
-  return csv;
+  return toLooseCsv([
+    [
+      '出发日期',
+      '出行方式',
+      '里程(km)',
+      '减排量(kgCO2e)',
+      '积分',
+      '出发时间(北京时间)',
+      '结束时间(北京时间)',
+    ],
+    ...rows.map((r) => [
+      r.date,
+      modeName(r.mode),
+      r.km,
+      (r.grams / 1000).toFixed(3),
+      r.points,
+      r.started_at?.replace('T', ' ') || '时间未记录',
+      r.ended_at?.replace('T', ' ') || '时间未记录',
+    ]),
+  ]);
 }

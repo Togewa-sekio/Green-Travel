@@ -1,3 +1,5 @@
+import { fail } from './errors.js';
+
 export const MODES = [
   { id: 'running', name: '跑步 / 步行', factor: 0, icon: 'walk' },
   { id: 'bicycle', name: '自行车', factor: 0, icon: 'bike' },
@@ -35,7 +37,7 @@ export function parseTripTime(value) {
 }
 export function estimate(mode, km) {
   const rule = MODES.find((x) => x.id === mode);
-  if (!rule || !Number.isFinite(km) || km <= 0 || km > 200) throw new Error('无效的出行参数');
+  if (!rule || !Number.isFinite(km) || km <= 0 || km > 200) fail('invalid', '无效的出行参数');
   const grams = Math.round(km * (RULES.baseline - rule.factor));
   return { grams, points: Math.floor(grams / 10) };
 }
