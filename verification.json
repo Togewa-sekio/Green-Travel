@@ -1,0 +1,109 @@
+{
+  "version": "2.0.0",
+  "generatedAt": "2026-11-24T04:47:58.695Z",
+  "coreTests": {
+    "status": "passed",
+    "count": 31,
+    "failed": 0
+  },
+  "inventorySchema": {
+    "status": "passed"
+  },
+  "sourceSyntax": {
+    "status": "passed",
+    "files": 26
+  },
+  "storageBenchmark": {
+    "status": "passed",
+    "recordScales": [
+      1000,
+      10000,
+      100000
+    ],
+    "completedCyclesPerScale": 600,
+    "measuredOperationsPerScale": 3000,
+    "failedCycles": 0
+  },
+  "httpIntegration": {
+    "status": "blocked-missing-dependencies",
+    "notClaimedPassed": true
+  },
+  "browserIntegration": {
+    "status": "not-run"
+  },
+  "tlsDeployment": {
+    "status": "requires-real-certificates-and-environment-verification"
+  },
+  "humanReview": {
+    "status": "not-automatically-approved"
+  },
+  "originalProject": {
+    "modified": false,
+    "realDatabaseCopied": false
+  },
+  "files": {
+    ".env.example": "b56986adf3a9c96a23fa2a46981938ab08dc6581c697f43e576704f3fc686db8",
+    ".gitattributes": "1a21b05b92931e8710877906de6d51eb6d65906f0e3c1f7ab5935d1b5422b063",
+    ".github/workflows/quality.yml": "854be501914a2f60224d2fc121c43deda0514d5e8fbf555281ea426807976646",
+    ".gitignore": "6900384b72a83ed15c5dec8987d527a934c719f2c19f4eda5b719d1873a230e7",
+    ".prettierrc.json": "d7fa1c1dee12b930b45e1f8c465b07da95fa519cfd9e3e503c76dc762617b1fb",
+    "benchmark-results/core-tests.txt": "2e9435beb5f4b02d8aee8c0b257eea9c167c9e3d7a3308f8cf3cbcc2ebff5e7a",
+    "benchmark-results/inventory-check.txt": "8b8986cf72ad679269cc5b7b32f91cab0f2e31d8cd3f6d89018d210183f6df3f",
+    "benchmark-results/storage-results.json": "f950615e49fecfe65f76ea713669266003a0180294085cddd8ca4f0e038a5bb6",
+    "benchmark-results/syntax-check.txt": "63ef105369a33241004a63467d36c31d9634649df8eb882c6c5842806ce5ef23",
+    "benchmark-results/存取效率实测报告.html": "fe76a1537cc0229d37e814ed1cd8c9c0be649642f39488b7dd5bfd91257c1e79",
+    "docs/AI_USAGE.md": "fbe49beb1d13084e1e244705d150898d41490d60c9d248759b4e2d41d2fa17d8",
+    "docs/data-inventory.json": "baeeec6818ffb57052bcd59a4f5e0b2a8bebcebf560540d58e9e40480e014ea1",
+    "docs/DEPLOYMENT_V2.md": "b2c4102300bb904bb34f044f74424b36283109350ca71ac3b2eda3a14a2db620",
+    "docs/NETWORK.md": "9026de43edc4d42619daeb7f6c7e02830d5cec0e34a7dd292a7e029098c0c10d",
+    "docs/PERFORMANCE.md": "0cd82f5f8550b7bec02041c10ac7e75e551a852a96d1ea4836b3e4932595cce3",
+    "docs/PRIVACY_AND_SECURITY.md": "baf940a385994c25c6230c0174e94c092593a04ceed57dfd1c59ad9056301d21",
+    "docs/TASKS.md": "c0b72afb0d84dfd3527da26903d6b026d24a2ee6e021a88fa3c3df38184b3a85",
+    "docs/TESTING.md": "7e9eea864c468687a54f2e17cd19d07c962b891f8db14dea76e9bfccbfeb4aa7",
+    "index.html": "0a4f1f70aa6a8c1f9a21a3ad4fbd18c8cb7ae5751abd7cf8c2ebdf54bab193ef",
+    "package-lock.json": "02671b8de24cbef09dea0905c97dc705dae5f1b74c956755545f1f2ea672c98d",
+    "package.json": "8f42b77e48202b9c834522bf557caed10b4f2ecc3ba3074bf75e10effd6657f4",
+    "public/images/photo-1441974231531-c6227db76b6e.jpg": "b944abd87e265d383d021181a00eb153babf605d2746d859be6be910a2deb1ed",
+    "public/images/photo-1531346878377-a5be20888e57.jpg": "d474e620bc6d6b0949e8214ab6005957b1b70a758b2011d2f8c54a97e00198e9",
+    "public/images/photo-1541625602330-2277b4c46182.jpg": "8faae9f1fa924be9126eca1cd1b142aeb31394982b3a5e485e5650e6205db615",
+    "public/images/photo-1576435728678-68d0fbf94e91.jpg": "b7207bcbc76d643744804b1fdbfa0dca8db35624377f30292deee2fc0cf23537",
+    "public/images/photo-1590874103328-eac38a683ce7.jpg": "bae4042d2e38acbf1dec21f2541b29419805546490b1ee6aa26a58f429e5325c",
+    "public/images/photo-1602143407151-7111542de6e8.jpg": "b4c0a56cc90b4f146f32f6b3a7e1aa901f06b5f6a953fbd07adf5a72975f38ba",
+    "public/images/SOURCES.md": "ed6d9514954ab7fd4879d5b2d4b9e76decb766dd65258e23805ea4562897d80e",
+    "README.md": "a1263282ecdf99773616cd4d73608f191018e4a49e97ba7a44ad26d4851264ea",
+    "scripts/benchmark-api.mjs": "8af76aac71cbe21e63f02954a8d987d92e47fb811f24ddaaec9b79a6937f33e8",
+    "scripts/benchmark-server.mjs": "130da37094affedfc72dbe9d0a63a41d7276a8040c336dd791470d26ceacfe1b",
+    "scripts/benchmark-storage.mjs": "4b36b6b247972144dcd7ee5167d2b71f281df503d6626efeebf3ee84beecaa46",
+    "scripts/fetch-assets.mjs": "52afe65c13cefbcddced8a428a8c81bfc8e61220db80604785edfc91f08fd814",
+    "scripts/inventory-check.mjs": "2fa16c6c0472882536e9b95a80133a660149a8c7305182be494121bbf491fe4f",
+    "scripts/launch.mjs": "b7c7646119ca4b7aa6f47f5a6a8948561ab46acebfa02211ac420fb9ace1d5d4",
+    "scripts/privacy-admin.mjs": "3d7898040553faef55bf459026ad525bc0c7d1df9b61fdf48d1e75c5897dbf92",
+    "scripts/release-check.mjs": "ec7e1575727f95bc4a4ad16fce137266da5ed280f83e5054ea40fd96cf72dc78",
+    "scripts/stop.ps1": "56562ac410288f503549e7f9e8f7c9708a25b1b31d8c9721d611e7052599a749",
+    "server/app.js": "4caf5107454489bf9f555294f85b4fa47be77c104a356e773b9e57a200e54eef",
+    "server/contracts.js": "f87825db5ab17d4da95219b37bcda94886924a7e76fdc4ecbee9a50144b27eba",
+    "server/db.js": "2f9910fbc8661a826628c2aaad5a5d01dcc4e34b3d2f719d89df616e9918e215",
+    "server/domain.js": "204c3ce283ede2525aaf94320f8fcee2349754a5f67adc95381fc2d25f54a590",
+    "server/index.js": "eee8e45937a2405a919991c9080a5d4a5119200f3bac923ee989773beff6c863",
+    "server/privacy-policy.js": "4172025bc809c1be89bd61d4f83cb28b44b48edfea92c01b424989ffce9dc5ae",
+    "server/privacy.js": "7d090940a8a982169046a782525322a97823ccd6fd706f05627e0f95b155a8ff",
+    "server/trip-store.js": "2671e7875a3a2c2667b98c92211a9130209e1d8284c1f277eb121d5b1d0578da",
+    "server/vault.js": "0c2bb446657a568b4575dba67a3acef38da62ccd618c3fa7228f573cd08088fa",
+    "src/calendar.js": "e1958ff64db85f0c1a60e438ca2391be6aca71e1902ded2823f5c8df105bfcc5",
+    "src/main.jsx": "df20cbff9a34c74ba8f24c0cabfe750fc9438335138b989fad2f06410f203831",
+    "src/privacy.css": "ced65e1ab51f130142a54b60724969fcb06df5c5080b432afb1c4bf231fa041d",
+    "src/privacy.jsx": "491bdc4e3e684bd195263437df177e00fdafad9e8fdcd7b27a6f40121a13142e",
+    "src/style.css": "4df9ed33cde46e8494f27a82b880ad207dda37a0917dd3d1f96113fd33b65b73",
+    "start-lan.cmd": "21d73289e90a49da8f26138b8846671175be7d86ca46032d952347de2984d63f",
+    "start.cmd": "4f2742bb082beaec6c145ef95b1ac53c69073152e466f80e561fd16c03027556",
+    "stop.cmd": "1a432b16f838e3304c1cabb3ed28ebb0e62f992e1263d70b9cf8f5e27ac8c00a",
+    "test-storage.cmd": "df47710550d4d027aa3ae2b82212a6b56a76c5adb0f154587e10c61fb3508a03",
+    "tests/api.test.js": "06a9e203c2b63ef18be4672709c2db479bdbc4bfc61c62450992a86830caedf6",
+    "tests/browser.mjs": "a4f6a56e0cf92b084cbe0106b4139460a3140f666f88874e634755d536591ce5",
+    "tests/calendar.test.js": "e9e80eb1e52065576e7fbd8704dbf2f150f05d4892b734940ce12f7c2b9798a1",
+    "tests/privacy-http.test.js": "98f25ca8788c347318030f5735d95a0a2fbe53dba35ff5d7e420b845895cb54a",
+    "tests/privacy.unit.test.js": "7a26e69ecfe14908b2921cc6da14c220d8b712f5986422ce3423d5c84013a644",
+    "tests/trip-store.test.js": "720ba441aa4458d798cfb2ceefce0cc57cdf305f02376f4805eb29fb8ae0b200",
+    "vite.config.js": "51a446c87430446de4c32a9037b3576219fd937427fe632890d06c6fb1f643c9"
+  }
+}

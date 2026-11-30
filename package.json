@@ -1,6 +1,6 @@
 {
   "name": "green-travel",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -11,16 +11,16 @@
     "build": "vite build",
     "start": "node server/index.js --production",
     "desktop": "node scripts/launch.mjs",
-    "test": "node --test --test-isolation=none tests/*.test.js",
-    "test:blackbox": "node --test --test-isolation=none tests/blackbox.test.js",
-    "test:whitebox": "node --test --test-isolation=none tests/whitebox.test.js",
-    "test:features": "node --test --test-isolation=none tests/features.test.js tests/request.test.js",
-    "test:architecture": "node --test --test-isolation=none tests/architecture.test.js",
-    "test:layers": "node --test --test-isolation=none tests/architecture.test.js tests/services-unit.test.js tests/repositories.test.js tests/services-sqlite.test.js tests/api-contract.test.js",
-    "test:coverage": "node --import=./scripts/prepare-test-results.mjs --test --test-isolation=none --experimental-test-coverage --test-coverage-include=server/**/*.js --test-coverage-include=src/calendar.js --test-coverage-include=src/api.js --test-reporter=./scripts/coverage-reporter.mjs --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=test-results/coverage.lcov tests/*.test.js",
+    "test": "node --test tests/*.test.js",
     "test:ui": "node tests/browser.mjs",
     "format": "prettier --write src server scripts tests vite.config.js package.json index.html README.md docs public/images/SOURCES.md",
-    "format:check": "prettier --check src server scripts tests vite.config.js package.json index.html README.md docs public/images/SOURCES.md"
+    "format:check": "prettier --check src server scripts tests vite.config.js package.json index.html README.md docs public/images/SOURCES.md",
+    "test:core": "node --test tests/privacy.unit.test.js tests/trip-store.test.js tests/calendar.test.js",
+    "inventory:check": "node scripts/inventory-check.mjs",
+    "bench:storage": "node scripts/benchmark-storage.mjs",
+    "bench:api": "node scripts/benchmark-api.mjs",
+    "release:check": "node scripts/inventory-check.mjs && node scripts/release-check.mjs",
+    "start:secure": "node scripts/release-check.mjs && node server/index.js --production --secure"
   },
   "dependencies": {
     "@noble/hashes": "^2.4.0",

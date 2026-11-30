@@ -1,4 +1,7 @@
 @echo off
-echo Trusted LAN mode. Do not use on public Wi-Fi or enable router port forwarding.
-echo HTTP is not encrypted. Change default passwords before sharing.
-call "%~dp0start.cmd" --lan %*
+cd /d "%~dp0"
+echo Green Travel v2 requires trusted TLS for network access.
+echo Configure certificates and independent administrators first.
+echo See docs\DEPLOYMENT_V2.md and use npm run start:secure.
+pause
+exit /b 1
